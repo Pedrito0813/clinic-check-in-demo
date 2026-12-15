@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Check-In Demo</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #f0f5f4; color: #17313d; font: 16px/1.5 system-ui, sans-serif; }
+header { background: #122d3a; color: white; padding: 2rem max(1.25rem, calc((100% - 1060px) / 2)); }
+header p { color: #c5e5df; margin-bottom: 0; }
+h1,h2 { margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.85rem, 5vw, 2.8rem); }
+h2 { font-size: 1.25rem; }
+main { max-width: 1100px; margin: 1.25rem auto; padding: 0 1.25rem 1.25rem; display: grid; grid-template-columns: 1fr 1.2fr; gap: 1rem; align-items: start; }
+section { padding: 1.25rem; border: 1px solid #cfdfdc; border-radius: .75rem; background: white; min-width: 0; }
+section:last-of-type { grid-column: 1 / -1; }
+label:not(.check) { display: block; font-weight: 650; margin: .7rem 0 .25rem; }
+input:not([type=checkbox]),select { width: 100%; font: inherit; border: 1px solid #819b9b; border-radius: .35rem; padding: .4rem .55rem; min-height: 2.45rem; background: white; color: inherit; }
+.check { display: block; margin: .4rem 0; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
+button { margin-top: .9rem; border: 0; border-radius: .35rem; padding: .52rem .85rem; background: #17665d; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #104d47; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: .75rem; }
+th,td { text-align: left; padding: .45rem .4rem; border-bottom: 1px solid #dce8e6; overflow-wrap: anywhere; }
+th { background: #e7f3ef; }
+#message { color: #17665d; margin: .4rem 0 0; }
+@media (max-width: 750px) { main { grid-template-columns: 1fr; } }
+</style>
+<header>
+  <h1>Clinic Check-In</h1>
+  <p>Capstone showcase demo · Fictional patient data only</p>
+</header>
+<main>
+  <section>
+    <h2>Appointment schedule</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Patient</th><th>Date of birth</th><th>Appointment</th></tr></thead>
+      <tbody><tr><td>Diego Rivera</td><td>Jan. 27, 1997</td><td>11:00 a.m.</td></tr></tbody>
+    </table></div>
+    <p>Compare the patient's name and date of birth with the schedule. Mark a match as <strong>Checked in</strong> and a mismatch or missing appointment as <strong>Needs staff follow up</strong>.</p>
+  </section>
+  <section>
+    <h2>New check-in</h2>
+    <form id="check-in">
+      <label for="patient">Patient name</label>
+      <input id="patient" name="patient" maxlength="100" required autocomplete="off">
+      <div class="fields">
+        <div><label for="dob">Date of birth</label><input id="dob" name="dob" type="date" required></div>
+        <div><label for="arrival">Arrival time</label><input id="arrival" name="arrival" type="time" required></div>
+        <div><label for="appointment">Appointment time</label><input id="appointment" name="appointment" type="time" required></div>
+        <div><label for="status">Status</label><select id="status" name="status" required>
+          <option value="">Select status</option><option>Checked in</option><option>Needs staff follow up</option>
+        </select></div>
+      </div>
+      <label class="check"><input id="missing" type="checkbox"> Appointment not found</label>
+      <button>Save check-in</button>
+      <p id="message" role="status"></p>
+    </form>
+  </section>
+  <section>
+    <h2>Saved check-ins</h2>
+    <p id="empty">No check-ins this session.</p>
+    <div class="scroll" id="records" hidden><table>
+      <thead><tr><th>Patient</th><th>Date of birth</th><th>Appointment</th><th>Arrival</th><th>Status</th></tr></thead>
+      <tbody id="check-ins"></tbody>
+    </table></div>
+  </section>
+</main>
+<script>
+const form = document.querySelector('#check-in');
+const missing = document.querySelector('#missing');
+const appointment = document.querySelector('#appointment');
+const patient = document.querySelector('#patient');
+const message = document.querySelector('#message');
+
+missing.addEventListener('change', () => {
+  appointment.disabled = missing.checked;
+});
+
+function displayDate(value) {
+  return new Date(value + 'T00:00').toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric'
+  });
+}
+
+function displayTime(value) {
+  const [hour, minute] = value.split(':').map(Number);
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-US', {
+    hour: 'numeric', minute: '2-digit'
+  });
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const name = data.get('patient').trim();
+
+  if (!name) {
+    message.textContent = 'Enter a patient name.';
+    patient.focus();
+    return;
+  }
+
+  const row = document.querySelector('#check-ins').insertRow(0);
+  const values = [
+    name,
+    displayDate(data.get('dob')),
+    missing.checked ? 'Not found' : displayTime(data.get('appointment')),
+    displayTime(data.get('arrival')),
+    data.get('status')
+  ];
+  for (const value of values) {
+    row.insertCell().textContent = value;
+  }
+
+  document.querySelector('#empty').hidden = true;
+  document.querySelector('#records').hidden = false;
+  message.textContent = 'Check-in saved for ' + name + '.';
+  form.reset();
+  appointment.disabled = false;
+  patient.focus();
+});
+</script>
+</html>
